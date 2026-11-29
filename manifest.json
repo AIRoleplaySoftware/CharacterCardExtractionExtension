@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "Card Extractor",
+  "version": "1.4.0",
+  "description": "Recover and export a JanitorAI character (janitorai.com or jani.com) with its lorebook as an AICC card (PNG or JSON) or a SillyTavern card. Reads hidden definitions you can view through your own account. Runs entirely in your browser.",
+  "icons": {
+    "32": "assets/icon-32.png",
+    "128": "assets/icon-128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "aicc-card-extractor@localhost",
+      "strict_min_version": "121.0"
+    }
+  },
+  "background": {
+    "service_worker": "src/bg.js",
+    "scripts": [
+      "src/bg.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://janitorai.com/*",
+        "https://www.janitorai.com/*",
+        "https://jani.com/*"
+      ],
+      "js": [
+        "src/scraper.js",
+        "src/recover.js",
+        "src/png.js",
+        "src/exporters.js",
+        "src/panel.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/vendor/llama3-tokenizer.js",
+        "src/panel.css",
+        "assets/icon-128.png",
+        "assets/fonts/google-sans-flex-latin-ext-wght-normal.woff2",
+        "assets/fonts/google-sans-flex-latin-wght-normal.woff2",
+        "assets/fonts/inter-latin-ext-wght-normal.woff2",
+        "assets/fonts/inter-latin-wght-normal.woff2"
+      ],
+      "matches": [
+        "https://janitorai.com/*",
+        "https://www.janitorai.com/*",
+        "https://jani.com/*"
+      ]
+    }
+  ],
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://ella.janitorai.com/*"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx+gQg9lOLYZsGavQ+cXGYUkCJCLFEDcc4pu4FKwmcVwyPIqYwLM0UUn9z8NtdpFYCdWtAzyVn8oHxvR+nD4OS1R162Lkcmhqaij+Kj0eNOuF8fjL6snRS57adIKDagWJ9YX4BaYb/3CtAr0iGRoGJBGQyMFFRCqSjmlnp7DZJViIF/QOmwkFx0iXdf248d7XXhJppD57+Lefeizsm73Z0CkN2xB374gVjn8wgVKjlkVG04K0LBXjqw0XmeU8CbLQXYbKY4KvkcznuENjwS4zmGnwXS9bm+sDfHILt8DNxJ3G6OMd9l+/0R8+gQEyWE36DHxbuW8q+4+jL475OuLegQIDAQAB"
+}
