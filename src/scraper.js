@@ -391,25 +391,32 @@
     // the site uses to run the character). This is how someone locked out of
     // their account recovers their own cards from an alt that can view them.
     if (!card.hasDefinition && card.allowProxy && NS.recover && opts.recover !== false) {
-      try {
-        const recovered = await NS.recover.recoverFields(data, {
-          onProgress,
-          fetchJson,
-          readBearer,
-        });
-        if (recovered) {
-          if (recovered.description) card.fields.description = clean(recovered.description, card.creator);
-          if (recovered.scenario) card.fields.scenario = clean(recovered.scenario, card.creator);
-          if (recovered.mesExample) card.fields.exampleDialogue = clean(recovered.mesExample, card.creator);
-          const greetings = (recovered.greetings || []).map((g) => clean(g, card.creator)).filter(Boolean);
-          if (greetings.length && !card.fields.greeting) {
-            card.fields.greeting = greetings[0];
-            card.fields.altGreetings = [...new Set(greetings.slice(1))].filter((g) => g !== greetings[0]);
+      // First-time consent gate: the caller may require the user to confirm they
+      // have the right to recover this card before the throwaway chat runs.
+      const consented = typeof opts.confirmRecover === "function" ? await opts.confirmRecover() : true;
+      if (!consented) {
+        card.recoverDeclined = true;
+      } else {
+        try {
+          const recovered = await NS.recover.recoverFields(data, {
+            onProgress,
+            fetchJson,
+            readBearer,
+          });
+          if (recovered) {
+            if (recovered.description) card.fields.description = clean(recovered.description, card.creator);
+            if (recovered.scenario) card.fields.scenario = clean(recovered.scenario, card.creator);
+            if (recovered.mesExample) card.fields.exampleDialogue = clean(recovered.mesExample, card.creator);
+            const greetings = (recovered.greetings || []).map((g) => clean(g, card.creator)).filter(Boolean);
+            if (greetings.length && !card.fields.greeting) {
+              card.fields.greeting = greetings[0];
+              card.fields.altGreetings = [...new Set(greetings.slice(1))].filter((g) => g !== greetings[0]);
+            }
+            card.recovered = true;
           }
-          card.recovered = true;
+        } catch (e) {
+          card.recoverError = (e && (e.friendly || e.message)) || "Recovery failed.";
         }
-      } catch (e) {
-        card.recoverError = (e && (e.friendly || e.message)) || "Recovery failed.";
       }
     }
 

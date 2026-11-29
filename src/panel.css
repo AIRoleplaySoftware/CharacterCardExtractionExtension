@@ -932,6 +932,54 @@
   padding: 14px 16px 16px;
 }
 
+.jaix-consent-card {
+  width: 420px;
+}
+
+.jaix-consent-body {
+  padding: 14px 16px 4px;
+}
+
+.jaix-consent-text {
+  margin: 0 0 12px;
+  color: var(--jaix-text-muted);
+  font-family: var(--jaix-font-prose);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.jaix-consent-label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--jaix-text);
+  font-family: var(--jaix-font-prose);
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.jaix-consent-box {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--jaix-accent);
+  cursor: pointer;
+}
+
+.jaix-consent-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px;
+}
+
+.jaix-btn.jaix-btn--primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .jaix-modal-body {
   margin: 0;
   padding: 14px 16px 16px;

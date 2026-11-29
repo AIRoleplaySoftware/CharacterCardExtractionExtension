@@ -615,6 +615,100 @@
     renderResult();
   }
 
+  // One-time consent before recovering a hidden definition. Returns a Promise
+  // that resolves true once the user has agreed (now or previously), false if
+  // they decline. The agreement is remembered so it's only asked the first time.
+  // ponytail: per-site localStorage; clears with the site's data. Switch to
+  // chrome.storage (needs the "storage" permission) for cross-site, durable consent.
+  const RECOVER_CONSENT_KEY = "jaix.recoverConsent";
+
+  function confirmRecover() {
+    try {
+      if (localStorage.getItem(RECOVER_CONSENT_KEY)) return Promise.resolve(true);
+    } catch {}
+    return new Promise((resolve) => {
+      const host = root.querySelector(".jaix-wrap");
+      if (!host) return resolve(false);
+      const finish = (ok) => {
+        if (ok) {
+          try {
+            localStorage.setItem(RECOVER_CONSENT_KEY, "1");
+          } catch {}
+        }
+        overlay.remove();
+        if (ui && ui.panel) ui.panel.focus({ preventScroll: true });
+        resolve(ok);
+      };
+      const cont = el(
+        "button",
+        {
+          class: "jaix-btn jaix-btn--primary",
+          type: "button",
+          disabled: "",
+          onClick: () => {
+            if (box.checked) finish(true);
+          },
+        },
+        [el("span", { text: "Continue" })],
+      );
+      const box = el("input", {
+        type: "checkbox",
+        class: "jaix-consent-box",
+        id: "jaix-consent-box",
+        onChange: () => {
+          cont.disabled = !box.checked;
+        },
+      });
+      const overlay = el(
+        "div",
+        {
+          class: "jaix-modal",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": "Confirm recovery",
+          onKeydown: (e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              finish(false);
+            }
+          },
+        },
+        [
+          el("div", { class: "jaix-modal-card jaix-consent-card" }, [
+            el("div", { class: "jaix-modal-head" }, [
+              el("div", { class: "jaix-modal-title", text: "Recover hidden definition" }),
+              el(
+                "button",
+                { class: "jaix-modal-x", type: "button", "aria-label": "Close", onClick: () => finish(false) },
+                [icon("close")],
+              ),
+            ]),
+            el("div", { class: "jaix-consent-body" }, [
+              el("p", {
+                class: "jaix-consent-text",
+                text: "This character's definition was hidden by its creator. Only recover it if you have the right to.",
+              }),
+              el("label", { class: "jaix-consent-label", for: "jaix-consent-box" }, [
+                box,
+                el("span", {
+                  text: "I am the original author recovering my cards or I have express permission from the author to download the card.",
+                }),
+              ]),
+            ]),
+            el("div", { class: "jaix-consent-actions" }, [
+              el("button", { class: "jaix-btn jaix-btn--export", type: "button", onClick: () => finish(false) }, [
+                el("span", { text: "Cancel" }),
+              ]),
+              cont,
+            ]),
+          ]),
+        ],
+      );
+      host.appendChild(overlay);
+      box.focus();
+    });
+  }
+
   async function scan(deep) {
     if (state.busy) return;
     state.busy = true;
@@ -624,6 +718,7 @@
       const card = await scraper.scanCharacter({
         deep,
         onProgress: (m) => setStatus(m, "busy"),
+        confirmRecover,
       });
       state.card = card;
       state.cardPng = null;
@@ -631,6 +726,7 @@
       state.included = new Set(state.blocks.map((b) => b.id));
       const notes = [];
       if (card.recovered) notes.push("This card's definition was hidden and was recovered.");
+      if (card.recoverDeclined) notes.push("This card's definition is hidden. Recovery was skipped because the confirmation wasn't accepted.");
       if (card.recoverError) notes.push(card.recoverError);
       if (!deep && card.scriptRefs.filter((r) => r.isPublic !== false).length) {
         const n = card.scriptRefs.filter((r) => r.isPublic !== false).length;
