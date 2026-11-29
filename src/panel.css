@@ -226,6 +226,30 @@
   background: var(--jaix-top);
 }
 
+.jaix-update {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--jaix-line);
+  background: color-mix(in srgb, var(--jaix-accent) 14%, var(--jaix-top));
+  color: var(--jaix-accent);
+  font-family: var(--jaix-font-prose);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.jaix-update:hover {
+  background: color-mix(in srgb, var(--jaix-accent) 22%, var(--jaix-top));
+}
+
+.jaix-update .jaix-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
 .jaix-brand {
   gap: 8px;
   display: flex;

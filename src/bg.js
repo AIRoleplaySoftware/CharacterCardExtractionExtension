@@ -26,6 +26,22 @@ api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   return true;
 });
 
+// Checks GitHub for the latest published release. Done here (not in the content
+// script) because janitorai.com's CSP would block a cross-origin fetch from the
+// page; the service worker fetches under host_permissions instead.
+const UPDATE_REPO = "AIRoleplaySoftware/CharacterCardExtractionExtension";
+
+api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!msg || msg.type !== "aicc-check-update") return;
+  fetch("https://api.github.com/repos/" + UPDATE_REPO + "/releases/latest", {
+    headers: { Accept: "application/vnd.github+json" },
+  })
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error("HTTP " + res.status))))
+    .then((j) => sendResponse({ tag: j.tag_name, url: j.html_url }))
+    .catch((e) => sendResponse({ error: String(e && e.message) }));
+  return true;
+});
+
 // Hand a generated card to the Rin Chat desktop app via its native-messaging host.
 // The content-script panel can't call native messaging itself, so it asks here.
 const RIN_HOST = "chat.rin.import";

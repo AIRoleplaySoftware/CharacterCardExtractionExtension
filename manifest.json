@@ -55,10 +55,12 @@
     }
   ],
   "permissions": [
-    "nativeMessaging"
+    "nativeMessaging",
+    "storage"
   ],
   "host_permissions": [
-    "https://ella.janitorai.com/*"
+    "https://ella.janitorai.com/*",
+    "https://api.github.com/*"
   ],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx+gQg9lOLYZsGavQ+cXGYUkCJCLFEDcc4pu4FKwmcVwyPIqYwLM0UUn9z8NtdpFYCdWtAzyVn8oHxvR+nD4OS1R162Lkcmhqaij+Kj0eNOuF8fjL6snRS57adIKDagWJ9YX4BaYb/3CtAr0iGRoGJBGQyMFFRCqSjmlnp7DZJViIF/QOmwkFx0iXdf248d7XXhJppD57+Lefeizsm73Z0CkN2xB374gVjn8wgVKjlkVG04K0LBXjqw0XmeU8CbLQXYbKY4KvkcznuENjwS4zmGnwXS9bm+sDfHILt8DNxJ3G6OMd9l+/0R8+gQEyWE36DHxbuW8q+4+jL475OuLegQIDAQAB"
 }

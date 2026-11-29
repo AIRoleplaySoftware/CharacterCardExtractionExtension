@@ -615,16 +615,77 @@
     renderResult();
   }
 
+  const store = (typeof browser !== "undefined" ? browser : chrome).storage.local;
+
+  // ── update check ────────────────────────────────────────────────────────────
+  // Ask the background to read the latest GitHub release, at most once a day, and
+  // show a banner if it's newer than the installed version. The result is cached
+  // so opening the panel repeatedly doesn't hammer GitHub's rate limit.
+  const UPDATE_CACHE_KEY = "jaix.updateCheck";
+  const UPDATE_TTL = 864e5; // 24h
+
+  function currentVersion() {
+    try {
+      return (typeof browser !== "undefined" ? browser : chrome).runtime.getManifest().version;
+    } catch {
+      return "0";
+    }
+  }
+
+  function versionParts(v) {
+    return String(v)
+      .replace(/^v/i, "")
+      .split(".")
+      .map((n) => parseInt(n, 10) || 0);
+  }
+
+  function isNewer(a, b) {
+    const x = versionParts(a);
+    const y = versionParts(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const d = (x[i] || 0) - (y[i] || 0);
+      if (d) return d > 0;
+    }
+    return false;
+  }
+
+  async function checkUpdate() {
+    const now = Date.now();
+    let info;
+    try {
+      info = (await store.get(UPDATE_CACHE_KEY))[UPDATE_CACHE_KEY];
+    } catch {}
+    if (!info || now - (info.at || 0) > UPDATE_TTL) {
+      const r = await sendBg({ type: "aicc-check-update" });
+      if (r && r.tag) {
+        info = { tag: r.tag, url: r.url, at: now };
+        try {
+          await store.set({ [UPDATE_CACHE_KEY]: info });
+        } catch {}
+      }
+    }
+    if (info && info.tag && isNewer(info.tag, currentVersion())) showUpdateBanner(info.tag, info.url);
+  }
+
+  function showUpdateBanner(tag, url) {
+    if (!ui || !ui.updateBanner) return;
+    ui.updateBanner.href = url || "https://github.com/" + "AIRoleplaySoftware/CharacterCardExtractionExtension/releases";
+    ui.updateBanner.textContent = "";
+    ui.updateBanner.appendChild(icon("download"));
+    ui.updateBanner.appendChild(el("span", { text: "Update available: " + tag + " — download" }));
+    ui.updateBanner.style.display = "";
+  }
+
   // One-time consent before recovering a hidden definition. Returns a Promise
   // that resolves true once the user has agreed (now or previously), false if
-  // they decline. The agreement is remembered so it's only asked the first time.
-  // ponytail: per-site localStorage; clears with the site's data. Switch to
-  // chrome.storage (needs the "storage" permission) for cross-site, durable consent.
+  // they decline. The agreement is kept in chrome.storage.local, so it's asked
+  // only the first time per profile and survives extension updates.
   const RECOVER_CONSENT_KEY = "jaix.recoverConsent";
 
-  function confirmRecover() {
+  async function confirmRecover() {
     try {
-      if (localStorage.getItem(RECOVER_CONSENT_KEY)) return Promise.resolve(true);
+      const saved = await store.get(RECOVER_CONSENT_KEY);
+      if (saved && saved[RECOVER_CONSENT_KEY]) return true;
     } catch {}
     return new Promise((resolve) => {
       const host = root.querySelector(".jaix-wrap");
@@ -632,7 +693,7 @@
       const finish = (ok) => {
         if (ok) {
           try {
-            localStorage.setItem(RECOVER_CONSENT_KEY, "1");
+            store.set({ [RECOVER_CONSENT_KEY]: 1 });
           } catch {}
         }
         overlay.remove();
@@ -975,7 +1036,15 @@
     ]);
     exportRow.style.display = "none";
 
+    const updateBanner = el("a", {
+      class: "jaix-update",
+      target: "_blank",
+      rel: "noopener noreferrer",
+    });
+    updateBanner.style.display = "none";
+
     panel.appendChild(header);
+    panel.appendChild(updateBanner);
     panel.appendChild(scanSection);
     panel.appendChild(result);
     panel.appendChild(exportRow);
@@ -992,6 +1061,7 @@
       exportRow,
       exportCount,
       sepBtn,
+      updateBanner,
       scanButtons: [quickButton, deepButton],
     };
     return panel;
@@ -1007,6 +1077,7 @@
       return;
     }
     root.querySelector(".jaix-wrap").appendChild(buildPanel());
+    checkUpdate().catch(() => {});
     launcher.setAttribute("aria-expanded", "true");
     syncBusy();
     renderResult();
