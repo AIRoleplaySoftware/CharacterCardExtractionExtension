@@ -1,4 +1,4 @@
-# Card Extractor
+# Character Card Extractor Extension
 
 A browser extension for Chrome, Edge and Firefox that saves a JanitorAI character and its lorebook to a file on your computer. It works on **janitorai.com** / **jani.com**.
 
@@ -85,7 +85,6 @@ When a creator turns off "show definition", the fields are hidden from the publi
 This happens automatically during a scan when a definition is hidden and the character still allows proxy connections. It does **not** bypass the creator's setting for characters your account can't already see — you only recover what you could already open.
 
 The intended use is account recovery: if JanitorAI locks you out and you can't export your own cards, view them from an alt account and pull the originals back.
-
 
 ## License
 
