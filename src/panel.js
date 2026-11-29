@@ -1184,7 +1184,9 @@
 
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = assetUrl("src/panel.css");
+    // Version query so a new release's CSS isn't served from the browser cache
+    // under the old URL (which otherwise needs a hard refresh to update).
+    link.href = assetUrl("src/panel.css") + "?v=" + currentVersion();
     shadow.appendChild(link);
 
     root = shadow;
