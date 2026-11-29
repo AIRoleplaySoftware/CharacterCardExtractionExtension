@@ -172,15 +172,26 @@
     return built;
   }
 
+  // Load an image as a page-realm <img>, not createImageBitmap. Firefox content
+  // scripts get Xray-wrapped page objects; a sandbox-realm ImageBitmap passed to a
+  // page-realm canvas's drawImage throws "Permission denied to access property
+  // constructor". An <img> and the <canvas> share the page realm, so they mix.
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = document.createElement("img");
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("image-load-failed"));
+      img.src = src;
+    });
+  }
+
   async function buildCardImagePng(card) {
     let bmp = null;
     if (card.avatarUrl) {
       const r = await fetchImage(card.avatarUrl);
       if (r.dataUrl) {
         try {
-          const [head, b64] = r.dataUrl.split(",");
-          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-          bmp = await createImageBitmap(new Blob([bytes], { type: head.slice(5, -7) }));
+          bmp = await loadImage(r.dataUrl);
         } catch {}
       }
     }
@@ -195,15 +206,17 @@
       ctx.font = "bold 34px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(String(card.name || "Character").slice(0, 24), CARD_W / 2, CARD_H / 2);
-    } else if (Math.abs(bmp.width / bmp.height - CARD_W / CARD_H) <= 0.02) {
+    } else if (Math.abs(bmp.naturalWidth / bmp.naturalHeight - CARD_W / CARD_H) <= 0.02) {
       ctx.drawImage(bmp, 0, 0, CARD_W, CARD_H); // already 2:3
     } else {
       const rect = await cropTo23(bmp); // user adjusts; null if canceled
       if (!rect) return null;
       ctx.drawImage(bmp, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, CARD_W, CARD_H);
     }
-    const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
-    return { bytes: new Uint8Array(await blob.arrayBuffer()), usedAvatar: !!bmp };
+    // toDataURL returns a string (data: images don't taint the canvas); decode it
+    // in the sandbox to avoid a cross-realm ArrayBuffer from toBlob/arrayBuffer.
+    const b64 = canvas.toDataURL("image/png").split(",")[1];
+    return { bytes: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), usedAvatar: !!bmp };
   }
 
   // Modal: pan/zoom the avatar inside a fixed 2:3 frame. Resolves to a 2:3 source
@@ -214,8 +227,8 @@
       if (!host) return resolve(null);
       const VIEW_W = 280;
       const VIEW_H = 420; // 2:3
-      const iw = bmp.width;
-      const ih = bmp.height;
+      const iw = bmp.naturalWidth;
+      const ih = bmp.naturalHeight;
       // Widest 2:3 rect that fits the image (zoomed all the way out).
       const maxSw = iw / ih > 2 / 3 ? ih * (2 / 3) : iw;
       const minSw = maxSw * 0.4;
