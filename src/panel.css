@@ -226,6 +226,35 @@
   background: var(--jaix-top);
 }
 
+.jaix-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--jaix-line);
+  background: var(--jaix-top);
+}
+
+.jaix-version {
+  color: var(--jaix-text-muted);
+  font-family: var(--jaix-font-prose);
+  font-size: 11px;
+}
+
+.jaix-updatecheck {
+  all: unset;
+  color: var(--jaix-accent);
+  font-family: var(--jaix-font-prose);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jaix-updatecheck:hover {
+  text-decoration: underline;
+}
+
 .jaix-update {
   display: flex;
   align-items: center;

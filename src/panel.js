@@ -649,22 +649,33 @@
     return false;
   }
 
-  async function checkUpdate() {
+  // force: skip the cache and re-fetch now (the "Check for updates" button). It
+  // also reports the outcome in the status line; the automatic call stays silent.
+  async function checkUpdate(force) {
     const now = Date.now();
     let info;
     try {
       info = (await store.get(UPDATE_CACHE_KEY))[UPDATE_CACHE_KEY];
     } catch {}
-    if (!info || now - (info.at || 0) > UPDATE_TTL) {
+    if (force || !info || now - (info.at || 0) > UPDATE_TTL) {
+      if (force) setStatus("Checking for updates...", "busy");
       const r = await sendBg({ type: "aicc-check-update" });
       if (r && r.tag) {
         info = { tag: r.tag, url: r.url, at: now };
         try {
           await store.set({ [UPDATE_CACHE_KEY]: info });
         } catch {}
+      } else if (force) {
+        setStatus("Couldn't check for updates right now. Try again later.", "err");
+        return;
       }
     }
-    if (info && info.tag && isNewer(info.tag, currentVersion())) showUpdateBanner(info.tag, info.url);
+    if (info && info.tag && isNewer(info.tag, currentVersion())) {
+      showUpdateBanner(info.tag, info.url);
+      if (force) setStatus("Update available: " + info.tag + ".", "ok");
+    } else if (force) {
+      setStatus("You're on the latest version (v" + currentVersion() + ").", "ok");
+    }
   }
 
   function showUpdateBanner(tag, url) {
@@ -1111,11 +1122,21 @@
     });
     updateBanner.style.display = "none";
 
+    const footer = el("div", { class: "jaix-footer" }, [
+      el("span", { class: "jaix-version", text: "v" + currentVersion() }),
+      el(
+        "button",
+        { class: "jaix-updatecheck", type: "button", onClick: () => checkUpdate(true) },
+        [el("span", { text: "Check for updates" })],
+      ),
+    ]);
+
     panel.appendChild(header);
     panel.appendChild(updateBanner);
     panel.appendChild(scanSection);
     panel.appendChild(result);
     panel.appendChild(exportRow);
+    panel.appendChild(footer);
 
     panel.addEventListener("keydown", (event) => {
       if (event.key === "Escape") togglePanel();
