@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Card Extractor",
+  "name": "Character Card Extractor Extension",
   "version": "1.4.0",
   "description": "Recover and export a JanitorAI character (janitorai.com or jani.com) with its lorebook as an AICC card (PNG or JSON) or a SillyTavern card. Reads hidden definitions you can view through your own account. Runs entirely in your browser.",
   "icons": {
