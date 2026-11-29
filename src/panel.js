@@ -671,8 +671,8 @@
       }
     }
     if (info && info.tag && isNewer(info.tag, currentVersion())) {
-      showUpdateBanner(info.tag, info.url);
-      if (force) setStatus("Update available: " + info.tag + ".", "ok");
+      showUpdateBanner(info.tag, info.url); // banner is the notice; no status too
+      if (force) setStatus("", null);
     } else if (force) {
       setStatus("You're on the latest version (v" + currentVersion() + ").", "ok");
     }
