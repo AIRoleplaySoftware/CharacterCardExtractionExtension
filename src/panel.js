@@ -676,6 +676,74 @@
     ui.updateBanner.style.display = "";
   }
 
+  // First-run welcome: a short how-to, shown once per profile (kept in storage).
+  const WELCOME_KEY = "jaix.welcomeSeen";
+
+  async function maybeWelcome() {
+    try {
+      const seen = await store.get(WELCOME_KEY);
+      if (seen && seen[WELCOME_KEY]) return;
+    } catch {}
+    const host = root.querySelector(".jaix-wrap");
+    if (!host) return;
+    const finish = () => {
+      try {
+        store.set({ [WELCOME_KEY]: 1 });
+      } catch {}
+      overlay.remove();
+      if (ui && ui.panel) ui.panel.focus({ preventScroll: true });
+    };
+    const steps = [
+      "Open a character on janitorai.com or jani.com while signed in.",
+      "Click Quick scan for the card, or Deep scan to also pull its lorebooks.",
+      "Untick anything you don't want, then choose an export — AICC PNG is the default.",
+      "A hidden definition your account can still view is recovered automatically, after you confirm you have the right to.",
+    ];
+    const overlay = el(
+      "div",
+      {
+        class: "jaix-modal",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-label": "Welcome",
+        onKeydown: (e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            finish();
+          }
+        },
+      },
+      [
+        el("div", { class: "jaix-modal-card jaix-welcome-card" }, [
+          el("div", { class: "jaix-modal-head" }, [
+            el("div", { class: "jaix-modal-title", text: "Welcome to Card Extractor" }),
+            el("button", { class: "jaix-modal-x", type: "button", "aria-label": "Close", onClick: finish }, [
+              icon("close"),
+            ]),
+          ]),
+          el("div", { class: "jaix-welcome-body" }, [
+            el("p", {
+              class: "jaix-welcome-intro",
+              text: "Save a JanitorAI character and its lorebook to a file you can import elsewhere. It all runs in your browser — nothing is uploaded.",
+            }),
+            el(
+              "ol",
+              { class: "jaix-welcome-steps" },
+              steps.map((s) => el("li", { text: s })),
+            ),
+          ]),
+          el("div", { class: "jaix-consent-actions" }, [
+            el("button", { class: "jaix-btn jaix-btn--primary", type: "button", onClick: finish }, [
+              el("span", { text: "Got it" }),
+            ]),
+          ]),
+        ]),
+      ],
+    );
+    host.appendChild(overlay);
+    overlay.querySelector(".jaix-btn--primary").focus();
+  }
+
   // One-time consent before recovering a hidden definition. Returns a Promise
   // that resolves true once the user has agreed (now or previously), false if
   // they decline. The agreement is kept in chrome.storage.local, so it's asked
@@ -1077,6 +1145,7 @@
       return;
     }
     root.querySelector(".jaix-wrap").appendChild(buildPanel());
+    maybeWelcome().catch(() => {});
     checkUpdate().catch(() => {});
     launcher.setAttribute("aria-expanded", "true");
     syncBusy();

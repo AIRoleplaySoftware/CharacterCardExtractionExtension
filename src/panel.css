@@ -999,6 +999,39 @@
   padding: 16px;
 }
 
+.jaix-welcome-card {
+  width: 420px;
+}
+
+.jaix-welcome-body {
+  padding: 14px 16px 4px;
+}
+
+.jaix-welcome-intro {
+  margin: 0 0 12px;
+  color: var(--jaix-text);
+  font-family: var(--jaix-font-prose);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.jaix-welcome-steps {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--jaix-text-muted);
+  font-family: var(--jaix-font-prose);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.jaix-welcome-steps li {
+  margin-bottom: 8px;
+}
+
+.jaix-welcome-steps li:last-child {
+  margin-bottom: 0;
+}
+
 .jaix-btn.jaix-btn--primary:disabled {
   opacity: 0.45;
   cursor: not-allowed;
