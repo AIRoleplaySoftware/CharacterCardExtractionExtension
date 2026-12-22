@@ -205,6 +205,9 @@
 
   function stripHtml(v) {
     return s(v)
+      // Keep images: turn <img src> into a Markdown image so Rin Chat and
+      // SillyTavern render it from the URL instead of dropping it.
+      .replace(/<img\b[^>]*?\bsrc\s*=\s*["']?([^"'\s>]+)[^>]*>/gi, "\n![]($1)\n")
       .replace(/<br\s*\/?>/gi, "\n")
       .replace(/<\/(?:p|div|li|h[1-6])\s*>/gi, "\n")
       .replace(/<[^>]+>/g, "")
@@ -244,6 +247,8 @@
       charUiName: chatName && chatName !== name ? name : "",
       creator,
       notes: stripHtml(clean(data.description)),
+      // Raw creator-note HTML, kept for the image/HTML zip export.
+      notesHtml: clean(data.description),
       avatarUrl: absAvatar(data.avatar),
       nsfw: !!data.is_nsfw,
       allowProxy: data.allow_proxy !== false,

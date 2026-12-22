@@ -136,6 +136,92 @@
     return JSON.stringify(obj, null, 2);
   }
 
+  // Minimal store-mode (no compression) ZIP writer. Images are already
+  // compressed, so storing them is both simplest and smallest. CRC32 is reused
+  // from the PNG module. files: [{ name, bytes: Uint8Array }].
+  function zipStore(files) {
+    const enc = new TextEncoder();
+    const u16 = (n) => [n & 255, (n >> 8) & 255];
+    const u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255];
+    const locals = [];
+    const central = [];
+    let offset = 0;
+    for (const f of files) {
+      const nameBytes = enc.encode(f.name);
+      const crc = NS.png.crc32(f.bytes);
+      const size = f.bytes.length;
+      const header = [
+        ...[0x50, 0x4b, 0x03, 0x04], ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+        ...u32(crc), ...u32(size), ...u32(size), ...u16(nameBytes.length), ...u16(0),
+      ];
+      locals.push(new Uint8Array(header), nameBytes, f.bytes);
+      central.push(
+        new Uint8Array([
+          ...[0x50, 0x4b, 0x01, 0x02], ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+          ...u32(crc), ...u32(size), ...u32(size), ...u16(nameBytes.length),
+          ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset),
+        ]),
+        nameBytes,
+      );
+      offset += header.length + nameBytes.length + size;
+    }
+    let centralSize = 0;
+    for (const c of central) centralSize += c.length;
+    const end = new Uint8Array([
+      ...[0x50, 0x4b, 0x05, 0x06], ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
+      ...u32(centralSize), ...u32(offset), ...u16(0),
+    ]);
+    const parts = [...locals, ...central, end];
+    let total = 0;
+    for (const p of parts) total += p.length;
+    const out = new Uint8Array(total);
+    let o = 0;
+    for (const p of parts) {
+      out.set(p, o);
+      o += p.length;
+    }
+    return out;
+  }
+
+  function uniqueName(name, taken) {
+    let clean = (name.split("?")[0].split("/").pop() || "image").replace(/[^\w.-]/g, "_");
+    if (!/\.(?:webp|png|jpe?g|gif)$/i.test(clean)) clean += ".webp";
+    let candidate = clean;
+    let i = 1;
+    while (taken.has(candidate)) candidate = clean.replace(/(\.\w+)$/, "-" + i++ + "$1");
+    taken.add(candidate);
+    return candidate;
+  }
+
+  // Download every image referenced in the card (creator note + fields), plus the
+  // raw creator-note HTML, as one ZIP.
+  async function downloadImages(card, base) {
+    const urls = exporters.imageUrls(card);
+    const files = [];
+    if (card.notesHtml) files.push({ name: "creator-note.html", bytes: new TextEncoder().encode(card.notesHtml) });
+    if (!urls.length && !files.length) return setStatus("No images or creator note found in this card.", "err");
+    setStatus("Fetching " + urls.length + " image(s)...", "busy");
+    const taken = new Set();
+    let ok = 0;
+    let fail = 0;
+    for (const url of urls) {
+      const r = await fetchImage(url);
+      if (r && r.dataUrl) {
+        const bytes = Uint8Array.from(atob(r.dataUrl.split(",")[1]), (c) => c.charCodeAt(0));
+        files.push({ name: "images/" + uniqueName(url, taken), bytes });
+        ok++;
+      } else {
+        fail++;
+      }
+    }
+    if (!files.length) return setStatus("Couldn't fetch any images.", "err");
+    download(base + ".images.zip", zipStore(files), "application/zip");
+    setStatus(
+      "Saved " + ok + " image(s)" + (fail ? " (" + fail + " couldn't be fetched)" : "") + ".",
+      fail ? "err" : "ok",
+    );
+  }
+
   function sendBg(msg) {
     if (typeof browser !== "undefined") {
       return browser.runtime.sendMessage(msg).then((r) => r || {}, () => ({}));
@@ -945,6 +1031,8 @@
         .writeText(text)
         .then(() => setStatus("AICC card JSON copied to clipboard.", "ok"))
         .catch(() => setStatus("Couldn't copy - your browser blocked clipboard access.", "err"));
+    } else if (kind === "images") {
+      downloadImages(card, base);
     } else if (kind === "rin") {
       sendToRin(card, inc, base);
     } else if (kind === "forge") {
@@ -1093,6 +1181,15 @@
           onClick: () => exportAs("copy"),
         },
         [icon("copy"), el("span", { text: "Copy card JSON" })],
+      ),
+      el(
+        "button",
+        {
+          class: "jaix-btn jaix-btn--export",
+          type: "button",
+          onClick: () => exportAs("images"),
+        },
+        [icon("image"), el("span", { text: "Images (.zip)" })],
       ),
       el(
         "button",

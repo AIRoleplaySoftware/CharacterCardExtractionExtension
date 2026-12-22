@@ -136,6 +136,28 @@ test("tokenReport compares reported counts with an estimate", () => {
   assert.equal(X.tokenReport({ fields: {} }), null);
 });
 
+test("imageUrls collects and dedupes images across fields", () => {
+  const card = {
+    notesHtml: '<p>hi</p><img src="https://ella.janitorai.com/media-approved/aaa.webp"> and <img src="https://ella.janitorai.com/media-approved/bbb.webp">',
+    notes: "![](https://ella.janitorai.com/media-approved/aaa.webp)",
+    fields: {
+      description: "look ![pic](https://ella.janitorai.com/media-approved/ccc.png)",
+      scenario: "raw https://example.com/d.jpg?x=1 end",
+      greeting: "",
+      altGreetings: [],
+      exampleDialogue: "",
+    },
+  };
+  const urls = X.imageUrls(card);
+  assert.deepEqual(urls, [
+    "https://ella.janitorai.com/media-approved/aaa.webp",
+    "https://ella.janitorai.com/media-approved/bbb.webp",
+    "https://ella.janitorai.com/media-approved/ccc.png",
+    "https://example.com/d.jpg?x=1",
+  ]);
+  assert.deepEqual(X.imageUrls({ fields: {} }), []);
+});
+
 test("slug is filesystem-safe", () => {
   assert.equal(X.slug("Tanjiro Kamado!! (v2)"), "tanjiro-kamado-v2");
   assert.equal(X.slug("星野 アイ"), "星野-アイ");

@@ -335,6 +335,34 @@
     return { rows, total, exact: countFn !== estimateTokens };
   }
 
+  // Every image URL referenced anywhere in the card (creator-note HTML, and any
+  // Markdown/HTML image in the text fields). Used by the image zip export.
+  const IMG_URL = /https?:\/\/[^\s"'<>)\]]+?\.(?:webp|png|jpe?g|gif)(?:\?[^\s"'<>)\]]*)?/gi;
+  function imageUrls(card) {
+    const f = (card && card.fields) || {};
+    const texts = [
+      card && card.notesHtml,
+      card && card.notes,
+      f.description,
+      f.personality,
+      f.scenario,
+      f.greeting,
+      f.exampleDialogue,
+      ...(f.altGreetings || []),
+    ];
+    const urls = [];
+    const seen = new Set();
+    for (const t of texts) {
+      for (const m of String(t || "").matchAll(IMG_URL)) {
+        if (!seen.has(m[0])) {
+          seen.add(m[0]);
+          urls.push(m[0]);
+        }
+      }
+    }
+    return urls;
+  }
+
   function slug(name) {
     const normalized = String(name || "character")
       .normalize("NFKC")
@@ -353,6 +381,7 @@
     aiccCard,
     estimateTokens,
     tokenReport,
+    imageUrls,
     slug,
     FIELD_LABELS,
   };
