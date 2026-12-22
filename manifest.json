@@ -27,6 +27,7 @@
         "https://jani.com/*"
       ],
       "js": [
+        "src/clean-note.js",
         "src/scraper.js",
         "src/recover.js",
         "src/png.js",

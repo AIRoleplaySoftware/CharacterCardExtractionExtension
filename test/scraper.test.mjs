@@ -176,7 +176,7 @@ test("deep scan counts a private lorebook once, not twice", async () => {
   }
 });
 
-test("notes keeps the creator note as raw HTML with its images", () => {
+test("notesRaw keeps the untouched creator-note HTML with its images", () => {
   const card = S.normalizeCharacter({
     name: "X",
     creator_name: "cr",
@@ -184,7 +184,10 @@ test("notes keeps the creator note as raw HTML with its images", () => {
       '<div style="background-image:url(https://ella.janitorai.com/media-approved/bg.webp)">Hello</div>' +
       '<img src="https://ella.janitorai.com/media-approved/pic.png"> bye',
   });
-  assert.match(card.notes, /<img[^>]+pic\.png/);
-  assert.match(card.notes, /background-image:url\(https:\/\/ella\.janitorai\.com\/media-approved\/bg\.webp\)/);
-  assert.match(card.notes, /Hello/);
+  assert.match(card.notesRaw, /<img[^>]+pic\.png/);
+  assert.match(card.notesRaw, /background-image:url\(https:\/\/ella\.janitorai\.com\/media-approved\/bg\.webp\)/);
+  assert.match(card.notesRaw, /Hello/);
+  // No DOMParser in plain Node and clean-note.js isn't loaded here, so notes
+  // falls back to the raw HTML. In the extension (content script) it's sanitized.
+  assert.equal(card.notes, card.notesRaw);
 });

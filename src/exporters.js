@@ -341,7 +341,7 @@
   function imageUrls(card) {
     const f = (card && card.fields) || {};
     const texts = [
-      card && card.notes, // raw creator-note HTML
+      card && (card.notesRaw || card.notes), // original creator-note HTML
       f.description,
       f.personality,
       f.scenario,
@@ -353,9 +353,11 @@
     const seen = new Set();
     for (const t of texts) {
       for (const m of String(t || "").matchAll(IMG_URL)) {
-        if (!seen.has(m[0])) {
-          seen.add(m[0]);
-          urls.push(m[0]);
+        // Serialized HTML writes & as &amp;; decode so the fetch URL is valid.
+        const url = m[0].replace(/&amp;/gi, "&");
+        if (!seen.has(url)) {
+          seen.add(url);
+          urls.push(url);
         }
       }
     }

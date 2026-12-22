@@ -228,10 +228,12 @@
       name: chatName || name,
       charUiName: chatName && chatName !== name ? name : "",
       creator,
-      // The creator note is kept as raw HTML (attribution lines removed). This
-      // is where the note's formatting and embedded images belong; clients that
-      // render HTML show it, and the image/HTML zip reads it from here.
-      notes: clean(data.description),
+      // The creator note is HTML (attribution lines removed). `notes` is
+      // sanitized for safe, portable rendering (scripts/overlays stripped, CSS
+      // background images turned into <img>), keeping the original look; the
+      // untouched original is kept as `notesRaw` for the image/HTML zip.
+      notes: NS.cleanNoteHtml ? NS.cleanNoteHtml(clean(data.description)) : clean(data.description),
+      notesRaw: clean(data.description),
       avatarUrl: absAvatar(data.avatar),
       nsfw: !!data.is_nsfw,
       allowProxy: data.allow_proxy !== false,
