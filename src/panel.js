@@ -198,7 +198,7 @@
   async function downloadImages(card, base) {
     const urls = exporters.imageUrls(card);
     const files = [];
-    if (card.notesHtml) files.push({ name: "creator-note.html", bytes: new TextEncoder().encode(card.notesHtml) });
+    if (card.notes) files.push({ name: "creator-note.html", bytes: new TextEncoder().encode(card.notes) });
     if (!urls.length && !files.length) return setStatus("No images or creator note found in this card.", "err");
     setStatus("Fetching " + urls.length + " image(s)...", "busy");
     const taken = new Set();

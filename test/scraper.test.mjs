@@ -176,7 +176,7 @@ test("deep scan counts a private lorebook once, not twice", async () => {
   }
 });
 
-test("notes keeps images (inline <img> and CSS background) as Markdown", () => {
+test("notes keeps the creator note as raw HTML with its images", () => {
   const card = S.normalizeCharacter({
     name: "X",
     creator_name: "cr",
@@ -184,8 +184,7 @@ test("notes keeps images (inline <img> and CSS background) as Markdown", () => {
       '<div style="background-image:url(https://ella.janitorai.com/media-approved/bg.webp)">Hello</div>' +
       '<img src="https://ella.janitorai.com/media-approved/pic.png"> bye',
   });
-  assert.match(card.notes, /!\[\]\(https:\/\/ella\.janitorai\.com\/media-approved\/pic\.png\)/);
-  assert.match(card.notes, /!\[\]\(https:\/\/ella\.janitorai\.com\/media-approved\/bg\.webp\)/);
+  assert.match(card.notes, /<img[^>]+pic\.png/);
+  assert.match(card.notes, /background-image:url\(https:\/\/ella\.janitorai\.com\/media-approved\/bg\.webp\)/);
   assert.match(card.notes, /Hello/);
-  assert.equal(card.notesHtml.includes("background-image"), true);
 });

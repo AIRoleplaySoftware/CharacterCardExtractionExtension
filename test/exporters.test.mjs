@@ -138,8 +138,7 @@ test("tokenReport compares reported counts with an estimate", () => {
 
 test("imageUrls collects and dedupes images across fields", () => {
   const card = {
-    notesHtml: '<p>hi</p><img src="https://ella.janitorai.com/media-approved/aaa.webp"> and <img src="https://ella.janitorai.com/media-approved/bbb.webp">',
-    notes: "![](https://ella.janitorai.com/media-approved/aaa.webp)",
+    notes: '<p>hi</p><img src="https://ella.janitorai.com/media-approved/aaa.webp"> and <img src="https://ella.janitorai.com/media-approved/bbb.webp">',
     fields: {
       description: "look ![pic](https://ella.janitorai.com/media-approved/ccc.png)",
       scenario: "raw https://example.com/d.jpg?x=1 end",

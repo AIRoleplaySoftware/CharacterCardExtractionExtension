@@ -341,8 +341,7 @@
   function imageUrls(card) {
     const f = (card && card.fields) || {};
     const texts = [
-      card && card.notesHtml,
-      card && card.notes,
+      card && card.notes, // raw creator-note HTML
       f.description,
       f.personality,
       f.scenario,

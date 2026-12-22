@@ -203,36 +203,6 @@
     return AVATAR_BASE + "/" + a.replace(/^\/+/, "") + "?width=1200";
   }
 
-  const IMG_URL_RE = /https?:\/\/[^\s"'<>)\]]+?\.(?:webp|png|jpe?g|gif)(?:\?[^\s"'<>)\]]*)?/gi;
-
-  function stripHtml(v) {
-    const html = s(v);
-    if (!html) return "";
-    // Every image the note references, however it's embedded (JanitorAI creator
-    // notes put most images in CSS background-image:url(...), not <img>).
-    const allImgs = [...new Set(html.match(IMG_URL_RE) || [])];
-    let text = html
-      // Inline <img> keeps its place as a Markdown image.
-      .replace(/<img\b[^>]*?\bsrc\s*=\s*["']?([^"'\s>]+)[^>]*>/gi, "\n![]($1)\n")
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(?:p|div|li|h[1-6])\s*>/gi, "\n")
-      .replace(/<[^>]+>/g, "")
-      .replace(/&nbsp;|&#160;/gi, " ")
-      .replace(/&amp;/gi, "&")
-      .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">")
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;|&apos;/gi, "'")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim();
-    // Append any images not already inline (backgrounds, links, bare URLs) as
-    // Markdown so Rin Chat / SillyTavern render every one.
-    const inline = new Set([...text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((m) => m[1]));
-    const extra = allImgs.filter((u) => !inline.has(u));
-    if (extra.length) text += (text ? "\n\n" : "") + extra.map((u) => "![](" + u + ")").join("\n");
-    return text;
-  }
-
   function normalizeCharacter(data) {
     data = data && typeof data === "object" ? data : {};
     const creator = s(data.creator_name);
@@ -258,9 +228,10 @@
       name: chatName || name,
       charUiName: chatName && chatName !== name ? name : "",
       creator,
-      notes: stripHtml(clean(data.description)),
-      // Raw creator-note HTML, kept for the image/HTML zip export.
-      notesHtml: clean(data.description),
+      // The creator note is kept as raw HTML (attribution lines removed). This
+      // is where the note's formatting and embedded images belong; clients that
+      // render HTML show it, and the image/HTML zip reads it from here.
+      notes: clean(data.description),
       avatarUrl: absAvatar(data.avatar),
       nsfw: !!data.is_nsfw,
       allowProxy: data.allow_proxy !== false,
