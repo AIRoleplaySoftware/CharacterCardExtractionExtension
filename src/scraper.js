@@ -428,10 +428,9 @@
     if (opts.deep && card.scriptRefs.length) {
       let done = 0;
       for (const ref of card.scriptRefs) {
-        if (ref.isPublic === false) {
-          card.privateLorebooks = (card.privateLorebooks || 0) + 1;
-          continue;
-        }
+        // Private lorebooks are already counted in privateLorebooks (set in
+        // normalizeCharacter); just skip fetching them here. Don't re-count.
+        if (ref.isPublic === false) continue;
         if (onProgress) {
           onProgress("Fetching lorebook " + ++done + "/" + card.scriptRefs.length + "...");
         }

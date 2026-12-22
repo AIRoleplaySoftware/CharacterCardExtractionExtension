@@ -141,3 +141,37 @@ test("readBearer reassembles unpadded base64url session chunks", () => {
     else delete globalThis.document;
   }
 });
+
+test("deep scan counts a private lorebook once, not twice", async () => {
+  const data = {
+    id: "c1",
+    name: "X",
+    creator_name: "cr",
+    personality: "A definition.", // present -> hasDefinition -> no recovery path
+    scripts: [
+      { type: "lorebook", id: "lb1", title: "Secret book", is_public: false },
+      { type: "advanced", id: "s1", title: "A script", is_public: false },
+    ],
+  };
+  const hadFetch = "fetch" in globalThis;
+  const oldFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    status: 200,
+    headers: { get: () => null },
+    text: async () => JSON.stringify(data),
+  });
+  try {
+    // Re-instantiate so pageFetch binds to the mocked fetch.
+    const w = {};
+    new Function("window", src)(w);
+    const Sx = w.JAIX.scraper;
+    const quick = await Sx.scanCharacter({ id: "c1", deep: false });
+    const deep = await Sx.scanCharacter({ id: "c1", deep: true });
+    assert.equal(quick.privateLorebooks, 1, "quick scan: one private lorebook");
+    assert.equal(deep.privateLorebooks, 1, "deep scan must not double-count");
+  } finally {
+    if (hadFetch) globalThis.fetch = oldFetch;
+    else delete globalThis.fetch;
+  }
+});
