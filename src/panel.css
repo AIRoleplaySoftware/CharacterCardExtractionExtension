@@ -368,7 +368,7 @@
 
 .jaix-scanrow {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 15px;
 }
@@ -1150,9 +1150,9 @@
 }
 
 .jaix-exportrow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
   padding: 14px 18px 12px;
   border-top: 1px solid var(--jaix-line);
   background: var(--jaix-top);
@@ -1162,8 +1162,41 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  grid-column: 1 / -1;
-  margin-bottom: 2px;
+}
+
+.jaix-export-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jaix-export-section-label {
+  color: var(--jaix-text-faint);
+  font-family: var(--jaix-font-prose);
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.jaix-export-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.jaix-btn--export-accent {
+  background: var(--jaix-accent);
+  color: var(--jaix-on-accent);
+}
+
+.jaix-btn--export-accent:hover {
+  background: var(--jaix-accent-bright);
+  color: var(--jaix-on-accent);
+}
+
+.jaix-btn--export-accent .jaix-icon {
+  color: inherit;
 }
 
 .jaix-export-title {

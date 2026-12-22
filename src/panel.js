@@ -599,7 +599,11 @@
     ui.result.appendChild(list);
     ui.exportRow.style.display = "";
     ui.exportCount.textContent = state.included.size + " selected";
+    // Only offer lorebook/images exports when the card actually has them.
+    const hasLore = state.blocks.some((b) => b.kind === "lorebook");
+    ui.lorebookBtn.style.display = hasLore ? "" : "none";
     ui.sepBtn.style.display = (card.lorebooks || []).length > 1 ? "" : "none";
+    ui.imagesBtn.style.display = exporters.imageUrls(card).length ? "" : "none";
   }
 
   function openBlockModal(block) {
@@ -954,15 +958,15 @@
       if (card.recovered) notes.push("This card's definition was hidden and was recovered.");
       if (card.recoverDeclined) notes.push("This card's definition is hidden. Recovery was skipped because the confirmation wasn't accepted.");
       if (card.recoverError) notes.push(card.recoverError);
-      if (!deep && card.scriptRefs.filter((r) => r.isPublic !== false).length) {
-        const n = card.scriptRefs.filter((r) => r.isPublic !== false).length;
-        notes.push(n + " " + (n === 1 ? "lorebook" : "lorebooks") + " found. Run Deep scan to include the entries.");
-      }
-      if (deep && card.failedLorebooks) {
-        notes.push(card.failedLorebooks + " " + (card.failedLorebooks === 1 ? "lorebook" : "lorebooks") + " could not be read. Try the Deep scan again.");
+      if (card.failedLorebooks) {
+        notes.push(card.failedLorebooks + " " + (card.failedLorebooks === 1 ? "lorebook" : "lorebooks") + " could not be read. Try scanning again.");
       }
       if (card.privateLorebooks) {
         notes.push(card.privateLorebooks + " " + (card.privateLorebooks === 1 ? "lorebook is" : "lorebooks are") + " private and can't be read.");
+      }
+      const imageCount = exporters.imageUrls(card).length;
+      if (imageCount) {
+        notes.push(imageCount + " " + (imageCount === 1 ? "image" : "images") + " found in the creator note.");
       }
       state.note = notes.join(" ");
       setStatus("", null);
@@ -1041,16 +1045,22 @@
   }
 
   // Secondary export button: icon on the left, label stacked over its format.
-  function exportBtn(kind, iconName, label, format) {
+  function exportBtn(kind, iconName, label, format, extraClass) {
     return el(
       "button",
-      { class: "jaix-btn jaix-btn--export", type: "button", onClick: () => exportAs(kind) },
+      {
+        class: "jaix-btn jaix-btn--export" + (extraClass ? " " + extraClass : ""),
+        type: "button",
+        onClick: () => exportAs(kind),
+      },
       [
         icon(iconName),
-        el("span", { class: "jaix-export-text" }, [
-          el("span", { class: "jaix-export-label", text: label }),
-          el("span", { class: "jaix-export-format", text: format }),
-        ]),
+        format
+          ? el("span", { class: "jaix-export-text" }, [
+              el("span", { class: "jaix-export-label", text: label }),
+              el("span", { class: "jaix-export-format", text: format }),
+            ])
+          : el("span", { class: "jaix-export-label", text: label }),
       ],
     );
   }
@@ -1085,34 +1095,20 @@
       closeButton,
     ]);
 
-    const quickButton = el(
+    // One scan: it recovers the hidden definition when needed and fetches any
+    // public lorebooks automatically, so there's no quick/deep choice to make.
+    const scanButton = el(
       "button",
       {
         class: "jaix-btn jaix-btn--primary jaix-btn--scan",
         type: "button",
-        onClick: () => scan(false),
+        onClick: () => scan(true),
       },
       [
         el("span", { class: "jaix-btn-icon" }, [icon("scan")]),
         el("span", { class: "jaix-btn-copy" }, [
-          el("span", { class: "jaix-btn-title", text: "Quick scan" }),
-          el("span", { class: "jaix-btn-sub", text: "Character card" }),
-        ]),
-      ],
-    );
-
-    const deepButton = el(
-      "button",
-      {
-        class: "jaix-btn jaix-btn--secondary jaix-btn--scan",
-        type: "button",
-        onClick: () => scan(true),
-      },
-      [
-        el("span", { class: "jaix-btn-icon" }, [icon("deep")]),
-        el("span", { class: "jaix-btn-copy" }, [
-          el("span", { class: "jaix-btn-title", text: "Deep scan" }),
-          el("span", { class: "jaix-btn-sub", text: "Card + lorebooks" }),
+          el("span", { class: "jaix-btn-title", text: "Scan character" }),
+          el("span", { class: "jaix-btn-sub", text: "Card, lorebooks & hidden definition" }),
         ]),
       ],
     );
@@ -1130,24 +1126,31 @@
       }),
       el("p", {
         class: "jaix-hint",
-        text: "Quick gets the card. Deep also gets every linked lorebook.",
+        text: "Grabs the card and every linked lorebook, and recovers a hidden definition when it can.",
       }),
-      el("div", { class: "jaix-scanrow" }, [quickButton, deepButton]),
+      el("div", { class: "jaix-scanrow" }, [scanButton]),
       status,
     ]);
 
     const result = el("div", { class: "jaix-result" });
 
-    const sepBtn = el(
-      "button",
-      {
-        class: "jaix-btn jaix-btn--export",
-        type: "button",
-        onClick: () => exportAs("lorebooks-separate"),
-      },
-      [icon("layers"), el("span", { text: "Separate books" })],
-    );
+    const sepBtn = exportBtn("lorebooks-separate", "layers", "Separate books");
     sepBtn.style.display = "none";
+    const lorebookBtn = exportBtn("lorebook", "book", "Lorebook", ".json");
+    const imagesBtn = exportBtn("images", "image", "Images", ".zip");
+
+    const section = (label, buttons) =>
+      el("div", { class: "jaix-export-section" }, [
+        el("div", { class: "jaix-export-section-label", text: label }),
+        el("div", { class: "jaix-export-grid" }, buttons),
+      ]);
+
+    const moreSection = section("More", [
+      exportBtn("copy", "copy", "Copy card JSON"),
+      lorebookBtn,
+      sepBtn,
+      imagesBtn,
+    ]);
 
     const exportCount = el("span", { class: "jaix-export-count", text: "0 selected" });
     const exportRow = el("div", { class: "jaix-exportrow" }, [
@@ -1155,60 +1158,17 @@
         el("div", { class: "jaix-export-title", text: "Export selected" }),
         exportCount,
       ]),
-      el(
-        "button",
-        {
-          class: "jaix-btn jaix-btn--export jaix-btn--export-primary",
-          type: "button",
-          onClick: () => exportAs("aicc-png"),
-        },
-        [
-          icon("image"),
-          el("span", { text: "AICC card" }),
-          el("span", { class: "jaix-export-format", text: ".aicc.png" }),
-        ],
-      ),
-      exportBtn("aicc-json", "json", "AICC", ".aicc.json"),
-      exportBtn("tavern-png", "image", "SillyTavern", ".png"),
-      exportBtn("tavern", "json", "SillyTavern", ".json"),
-      exportBtn("lorebook", "book", "Lorebook", ".json"),
-      sepBtn,
-      el(
-        "button",
-        {
-          class: "jaix-btn jaix-btn--export",
-          type: "button",
-          onClick: () => exportAs("copy"),
-        },
-        [icon("copy"), el("span", { text: "Copy card JSON" })],
-      ),
-      el(
-        "button",
-        {
-          class: "jaix-btn jaix-btn--export",
-          type: "button",
-          onClick: () => exportAs("images"),
-        },
-        [icon("image"), el("span", { text: "Images (.zip)" })],
-      ),
-      el(
-        "button",
-        {
-          class: "jaix-btn jaix-btn--export",
-          type: "button",
-          onClick: () => exportAs("rin"),
-        },
-        [icon("rin"), el("span", { text: "Send to Rin Chat" })],
-      ),
-      el(
-        "button",
-        {
-          class: "jaix-btn jaix-btn--export",
-          type: "button",
-          onClick: () => exportAs("forge"),
-        },
-        [icon("external"), el("span", { text: "Open in Card Forge" })],
-      ),
+      section("AICC · Rin Chat", [
+        exportBtn("aicc-png", "image", "AICC card", ".aicc.png", "jaix-btn--export-accent"),
+        exportBtn("aicc-json", "json", "AICC", ".aicc.json"),
+        exportBtn("rin", "rin", "Send to Rin Chat"),
+        exportBtn("forge", "external", "Open in Card Forge"),
+      ]),
+      section("SillyTavern", [
+        exportBtn("tavern-png", "image", "SillyTavern", ".png"),
+        exportBtn("tavern", "json", "SillyTavern", ".json"),
+      ]),
+      moreSection,
     ]);
     exportRow.style.display = "none";
 
@@ -1247,8 +1207,10 @@
       exportRow,
       exportCount,
       sepBtn,
+      lorebookBtn,
+      imagesBtn,
       updateBanner,
-      scanButtons: [quickButton, deepButton],
+      scanButtons: [scanButton],
     };
     return panel;
   }
