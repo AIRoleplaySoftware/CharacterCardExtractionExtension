@@ -175,3 +175,17 @@ test("deep scan counts a private lorebook once, not twice", async () => {
     else delete globalThis.fetch;
   }
 });
+
+test("notes keeps images (inline <img> and CSS background) as Markdown", () => {
+  const card = S.normalizeCharacter({
+    name: "X",
+    creator_name: "cr",
+    description:
+      '<div style="background-image:url(https://ella.janitorai.com/media-approved/bg.webp)">Hello</div>' +
+      '<img src="https://ella.janitorai.com/media-approved/pic.png"> bye',
+  });
+  assert.match(card.notes, /!\[\]\(https:\/\/ella\.janitorai\.com\/media-approved\/pic\.png\)/);
+  assert.match(card.notes, /!\[\]\(https:\/\/ella\.janitorai\.com\/media-approved\/bg\.webp\)/);
+  assert.match(card.notes, /Hello/);
+  assert.equal(card.notesHtml.includes("background-image"), true);
+});

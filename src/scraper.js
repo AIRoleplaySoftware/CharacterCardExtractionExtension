@@ -203,10 +203,16 @@
     return AVATAR_BASE + "/" + a.replace(/^\/+/, "") + "?width=1200";
   }
 
+  const IMG_URL_RE = /https?:\/\/[^\s"'<>)\]]+?\.(?:webp|png|jpe?g|gif)(?:\?[^\s"'<>)\]]*)?/gi;
+
   function stripHtml(v) {
-    return s(v)
-      // Keep images: turn <img src> into a Markdown image so Rin Chat and
-      // SillyTavern render it from the URL instead of dropping it.
+    const html = s(v);
+    if (!html) return "";
+    // Every image the note references, however it's embedded (JanitorAI creator
+    // notes put most images in CSS background-image:url(...), not <img>).
+    const allImgs = [...new Set(html.match(IMG_URL_RE) || [])];
+    let text = html
+      // Inline <img> keeps its place as a Markdown image.
       .replace(/<img\b[^>]*?\bsrc\s*=\s*["']?([^"'\s>]+)[^>]*>/gi, "\n![]($1)\n")
       .replace(/<br\s*\/?>/gi, "\n")
       .replace(/<\/(?:p|div|li|h[1-6])\s*>/gi, "\n")
@@ -219,6 +225,12 @@
       .replace(/&#39;|&apos;/gi, "'")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
+    // Append any images not already inline (backgrounds, links, bare URLs) as
+    // Markdown so Rin Chat / SillyTavern render every one.
+    const inline = new Set([...text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((m) => m[1]));
+    const extra = allImgs.filter((u) => !inline.has(u));
+    if (extra.length) text += (text ? "\n\n" : "") + extra.map((u) => "![](" + u + ")").join("\n");
+    return text;
   }
 
   function normalizeCharacter(data) {
