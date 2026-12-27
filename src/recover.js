@@ -292,6 +292,9 @@
   // ── format learning (vendored) ──────────────────────────────────────────────
   const isWhitespace = (v) => typeof v === "string" && v.length <= MAX && !v.includes("\r") && /^\s*$/.test(v);
   const validName = (v) => typeof v === "string" && v.length > 0 && v.length <= MAX && v.trim() === v && !v.startsWith("/") && !/[<>\r\n]/.test(v);
+  // Like validName but tolerant of surrounding whitespace: JanitorAI substitutes {{char}} with the raw,
+  // untrimmed chat_name, so a composed section tag such as <Max 's Persona> can carry leading/trailing spaces.
+  const validSectionName = (v) => typeof v === "string" && v.trim().length > 0 && v.length <= MAX && !v.startsWith("/") && !/[<>\r\n]/.test(v);
 
   function formatError(message, code = "JANITOR_FORMAT_MISMATCH") {
     return Object.assign(new Error(message), { code, detail: message });
@@ -384,12 +387,14 @@
   }
   function readFields(system, format, characterName) {
     if (!isFormat(format)) throw formatError("The JanitorAI format has not been learned yet.", "JANITOR_FORMAT_REQUIRED");
-    if (typeof system !== "string" || !validName(characterName)) {
+    if (typeof system !== "string" ||
+      typeof characterName !== "string" || !characterName.trim() ||
+      characterName.length > MAX || /[<>\r\n]/.test(characterName)) {
       throw formatError("The character text or its supplied chat name could not be read.");
     }
     const text = normNewlines(system);
     const entries = format.fields.map((entry) => ({ ...entry, name: entry.nameParts.join(characterName) }));
-    if (entries.some((e) => !validName(e.name)) || new Set(entries.map((e) => e.name)).size !== entries.length) {
+    if (entries.some((e) => !validSectionName(e.name)) || new Set(entries.map((e) => e.name)).size !== entries.length) {
       throw formatError("The supplied chat name makes the character sections indistinguishable.");
     }
     const sections = readSections(text, entries);
@@ -448,7 +453,7 @@
   function characterName(payload) {
     const name = payload && (payload.chat_name || payload.name);
     if (typeof name !== "string" || !name.trim()) throw formatError("The character response is missing its chat name.");
-    return name.trim();
+    return name; // JanitorAI substitutes {{char}} with the raw, untrimmed chat_name, so keep surrounding whitespace for section matching
   }
 
   // JanitorAI substitutes {{user}} with the persona name and {{char}} with the
