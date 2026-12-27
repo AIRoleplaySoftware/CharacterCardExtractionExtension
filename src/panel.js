@@ -260,6 +260,17 @@
     return built;
   }
 
+  // The widest centered 2:3 source rect that fits the image (the crop zoomed all
+  // the way out). Used as the crop modal's starting frame, as what "Skip" accepts,
+  // and as the whole crop when the skip-cropping setting is on.
+  function autoRect(bmp) {
+    const iw = bmp.naturalWidth;
+    const ih = bmp.naturalHeight;
+    const sw = iw / ih > 2 / 3 ? ih * (2 / 3) : iw;
+    const sh = sw * 1.5;
+    return { sx: (iw - sw) / 2, sy: (ih - sh) / 2, sw, sh };
+  }
+
   // Load an image as a page-realm <img>, not createImageBitmap. Firefox content
   // scripts get Xray-wrapped page objects; a sandbox-realm ImageBitmap passed to a
   // page-realm canvas's drawImage throws "Permission denied to access property
@@ -297,7 +308,8 @@
     } else if (Math.abs(bmp.naturalWidth / bmp.naturalHeight - CARD_W / CARD_H) <= 0.02) {
       ctx.drawImage(bmp, 0, 0, CARD_W, CARD_H); // already 2:3
     } else {
-      const rect = await cropTo23(bmp); // user adjusts; null if canceled
+      // Skip setting on: auto 2:3 crop, no modal. Off: user adjusts (null = canceled).
+      const rect = skipCrop ? autoRect(bmp) : await cropTo23(bmp);
       if (!rect) return null;
       ctx.drawImage(bmp, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, CARD_W, CARD_H);
     }
@@ -317,13 +329,11 @@
       const VIEW_H = 420; // 2:3
       const iw = bmp.naturalWidth;
       const ih = bmp.naturalHeight;
-      // Widest 2:3 rect that fits the image (zoomed all the way out).
-      const maxSw = iw / ih > 2 / 3 ? ih * (2 / 3) : iw;
+      // Centered 2:3 rect (zoomed all the way out); also what "Skip" accepts.
+      const auto = autoRect(bmp);
+      const maxSw = auto.sw;
       const minSw = maxSw * 0.4;
-      let sw = maxSw;
-      let sh = sw * 1.5;
-      let sx = (iw - sw) / 2;
-      let sy = (ih - sh) / 2;
+      let { sx, sy, sw, sh } = auto;
 
       const canvas = el("canvas", { class: "jaix-crop-canvas", width: VIEW_W, height: VIEW_H });
       const cctx = canvas.getContext("2d");
@@ -393,11 +403,12 @@
               el("div", { class: "jaix-modal-title", text: "Crop to 2:3" }),
               el("button", { class: "jaix-modal-x", type: "button", "aria-label": "Close", onClick: () => finish(null) }, [icon("close")]),
             ]),
-            el("p", { class: "jaix-crop-hint", text: "Drag to reposition, slide to zoom. Card art is 2:3." }),
+            el("p", { class: "jaix-crop-hint", text: "Drag to reposition, slide to zoom. Or Skip for an automatic 2:3 crop." }),
             el("div", { class: "jaix-crop-stage" }, [canvas]),
             zoom,
             el("div", { class: "jaix-crop-actions" }, [
               el("button", { class: "jaix-btn jaix-btn--export", type: "button", onClick: () => finish(null) }, [el("span", { text: "Cancel" })]),
+              el("button", { class: "jaix-btn jaix-btn--export", type: "button", onClick: () => finish({ ...auto }) }, [el("span", { text: "Skip" })]),
               el("button", { class: "jaix-btn jaix-btn--primary", type: "button", onClick: () => finish({ sx, sy, sw, sh }) }, [el("span", { text: "Use crop" })]),
             ]),
           ]),
@@ -708,6 +719,24 @@
   }
 
   const store = (typeof browser !== "undefined" ? browser : chrome).storage.local;
+
+  // ── crop setting ────────────────────────────────────────────────────────────
+  // When on, PNG exports skip the crop modal and use the automatic centered 2:3
+  // crop. Persisted so the choice sticks across sessions.
+  const SKIP_CROP_KEY = "jaix.skipCrop";
+  let skipCrop = false;
+  let skipCropInput = null;
+  store
+    .get(SKIP_CROP_KEY)
+    .then((v) => {
+      skipCrop = !!v[SKIP_CROP_KEY];
+      if (skipCropInput) skipCropInput.checked = skipCrop;
+    })
+    .catch(() => {});
+  function setSkipCrop(on) {
+    skipCrop = on;
+    store.set({ [SKIP_CROP_KEY]: on }).catch(() => {});
+  }
 
   // ── update check ────────────────────────────────────────────────────────────
   // Ask the background to read the latest GitHub release, at most once a day, and
@@ -1181,8 +1210,14 @@
     });
     updateBanner.style.display = "none";
 
+    skipCropInput = el("input", { type: "checkbox", onChange: (e) => setSkipCrop(e.target.checked) });
+    skipCropInput.checked = skipCrop;
     const footer = el("div", { class: "jaix-footer" }, [
       el("span", { class: "jaix-version", text: "v" + currentVersion() }),
+      el("label", { class: "jaix-cropToggle", title: "Skip the crop step and use an automatic 2:3 crop" }, [
+        skipCropInput,
+        el("span", { text: "Skip cropping" }),
+      ]),
       el(
         "button",
         { class: "jaix-updatecheck", type: "button", onClick: () => checkUpdate(true) },

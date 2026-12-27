@@ -255,6 +255,23 @@
   text-decoration: underline;
 }
 
+.jaix-cropToggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--jaix-text-muted);
+  font-family: var(--jaix-font-prose);
+  font-size: 11px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.jaix-cropToggle input {
+  accent-color: var(--jaix-accent);
+  cursor: pointer;
+  margin: 0;
+}
+
 .jaix-update {
   display: flex;
   align-items: center;
@@ -940,7 +957,9 @@
 
 .jaix-crop-card {
   width: 340px;
-  overflow-y: auto;
+  /* Override the generic 80vh cap so the card fits the height-driven image plus
+     its controls instead of clamping and clipping the buttons. */
+  max-height: calc(100vh - 32px);
 }
 
 .jaix-crop-hint {
@@ -954,12 +973,18 @@
 .jaix-crop-stage {
   display: flex;
   justify-content: center;
+  align-items: center;
+  overflow: hidden;
   padding: 14px 16px 10px;
 }
 
 .jaix-crop-canvas {
+  /* Height-driven so width always follows the 2:3 ratio; the height shrinks with
+     the window (minus the room the title, hint, slider and buttons need) so those
+     buttons always stay on screen — down to 0 on an extremely short window. */
   width: auto;
-  height: min(420px, 50vh);
+  height: clamp(0px, calc(100vh - 250px), 420px);
+  max-width: 100%;
   aspect-ratio: 2 / 3;
   border-radius: var(--jaix-radius);
   background: var(--jaix-inset);
@@ -983,6 +1008,7 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 16px 16px;
+  flex-shrink: 0;
 }
 
 .jaix-consent-card {
